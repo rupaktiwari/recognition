@@ -7,5 +7,6 @@ dist/
 models/
 runs/
 *.xlsx
+!excel-files/*.xlsx
 .cursor/
 .claude/

@@ -17,6 +17,7 @@ def test_page_and_script_are_served():
 
 def test_search_streams_steps_and_a_workbook(monkeypatch, tmp_path):
     monkeypatch.setattr(server, "RUNS", tmp_path)
+    monkeypatch.setattr("recognition.export.EXCEL_DIR", tmp_path / "excel-files")
     monkeypatch.setattr(server, "get_planner", lambda: type("P", (), {"ensure": lambda self: None})())
 
     def fake_search(brief: str, year_from: int | None = None, max_steps: int = 5):

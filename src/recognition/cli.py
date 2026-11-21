@@ -4,7 +4,7 @@ from pathlib import Path
 
 import typer
 
-from recognition.export import to_xlsx
+from recognition.export import excel_file, to_xlsx
 from recognition.service import iter_search, papers_from_result
 
 app = typer.Typer(add_completion=False, no_args_is_help=True)
@@ -13,7 +13,7 @@ app = typer.Typer(add_completion=False, no_args_is_help=True)
 @app.command()
 def search(
     brief: str = typer.Argument(..., help="A few lines describing the research."),
-    output: Path = typer.Option(Path("papers.xlsx"), "--output", "-o"),
+    output: Path | None = typer.Option(None, "--output", "-o", help="Workbook path. Defaults to excel-files/."),
     year_from: int | None = typer.Option(None, "--year-from", help="Keep papers from this year onward."),
     max_steps: int = typer.Option(5, "--max-steps", min=2, max=8),
 ) -> None:
@@ -36,8 +36,10 @@ def search(
     if not found:
         typer.echo("No papers to write.", err=True)
         raise typer.Exit(code=1)
-    output.write_bytes(to_xlsx(found))
-    typer.echo(f"Wrote {len(found)} papers to {output}")
+    target = output or excel_file(brief)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(to_xlsx(found))
+    typer.echo(f"Wrote {len(found)} papers to {target}")
 
 
 def main() -> None:

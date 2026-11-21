@@ -11,7 +11,7 @@ uv sync
 uv run recognition-web
 ```
 
-Open [http://127.0.0.1:8000](http://127.0.0.1:8000).
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000). Each search also saves a workbook under `excel-files/`.
 
 The planner is `Qwen2.5-1.5B-Instruct` in a Q4 file, about 1.1 GB, run on CPU with 2 threads. It is already downloaded. A search loads it only when at least 2.4 GB of RAM is free. This project is aimed at a laptop with 8 GB of RAM and no NVIDIA GPU.
 

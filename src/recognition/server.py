@@ -10,7 +10,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 
-from recognition.export import to_xlsx
+from recognition.export import excel_file, to_xlsx
 from recognition.llm import get_planner
 from recognition.service import iter_search, papers_from_result
 
@@ -82,8 +82,11 @@ def search(body: SearchRequest) -> StreamingResponse:
                         continue
                     papers = papers_from_result(event)
                     run_id = uuid.uuid4().hex
+                    workbook = to_xlsx(papers)
                     RUNS.mkdir(parents=True, exist_ok=True)
-                    (RUNS / f"{run_id}.xlsx").write_bytes(to_xlsx(papers))
+                    (RUNS / f"{run_id}.xlsx").write_bytes(workbook)
+                    saved = excel_file(body.brief)
+                    saved.write_bytes(workbook)
                     rows = event["papers"]
                     if not isinstance(rows, list):
                         rows = []
@@ -98,6 +101,7 @@ def search(body: SearchRequest) -> StreamingResponse:
                             "papers": public,
                             "count": len(public),
                             "download": f"/api/download/{run_id}",
+                            "saved": saved.name,
                         }
                     )
             except Exception as exc:

@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import re
+from datetime import datetime
 from io import BytesIO
+from pathlib import Path
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
@@ -25,6 +27,15 @@ COLUMNS = [
 ]
 
 _ILLEGAL = re.compile(r"[\000-\010\013\014\016-\037]")
+_SLUG = re.compile(r"[^a-z0-9]+")
+EXCEL_DIR = Path(__file__).resolve().parents[2] / "excel-files"
+
+
+def excel_file(brief: str) -> Path:
+    EXCEL_DIR.mkdir(parents=True, exist_ok=True)
+    slug = _SLUG.sub("-", brief.casefold()).strip("-")[:48] or "papers"
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    return EXCEL_DIR / f"{stamp}-{slug}.xlsx"
 
 
 def _clean(value: object) -> str:
