@@ -10,6 +10,36 @@ const results = document.querySelector("#results");
 const resultsTitle = document.querySelector("#results-title");
 const download = document.querySelector("#download");
 const rows = document.querySelector("#rows");
+const recordList = document.querySelector("#records");
+const recordsEmpty = document.querySelector("#records-empty");
+const newSearch = document.querySelector("#new-search");
+
+let records = [];
+let selectedFile = "";
+
+newSearch.addEventListener("click", () => {
+  selectedFile = "";
+  briefInput.value = "";
+  yearInput.value = "";
+  hide(results);
+  hide(activity);
+  hide(errorBox);
+  log.replaceChildren();
+  renderRecords();
+});
+
+recordList.addEventListener("click", (event) => {
+  const deleteButton = event.target.closest("[data-delete]");
+  if (deleteButton) {
+    event.preventDefault();
+    removeRecord(deleteButton.dataset.delete);
+    return;
+  }
+  const openButton = event.target.closest("[data-open]");
+  if (openButton) openRecord(openButton.dataset.open);
+});
+
+loadRecords();
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -83,7 +113,9 @@ function handleEvent(event) {
     return;
   }
   if (event.type === "result") {
+    selectedFile = event.saved || "";
     renderPapers(event.papers || [], event.download);
+    loadRecords();
   }
 }
 
@@ -102,7 +134,7 @@ function renderPapers(papers, downloadPath) {
     rows.append(row);
   }
   resultsTitle.textContent = `${papers.length} paper${papers.length === 1 ? "" : "s"}`;
-  if (typeof downloadPath === "string" && downloadPath.startsWith("/api/download/")) {
+  if (typeof downloadPath === "string" && downloadPath.startsWith("/api/files/") && !downloadPath.includes("..")) {
     download.href = downloadPath;
   }
   show(results);
@@ -164,6 +196,84 @@ function safeUrl(value) {
     return "";
   }
   return "";
+}
+
+async function loadRecords() {
+  const response = await fetch("/api/files");
+  if (!response.ok) return;
+  records = await response.json();
+  renderRecords();
+}
+
+function renderRecords() {
+  recordList.replaceChildren();
+  recordsEmpty.hidden = records.length > 0;
+  for (const record of records) {
+    const item = document.createElement("li");
+    item.className = record.file === selectedFile ? "record active" : "record";
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "thread";
+    open.dataset.open = record.file;
+    const title = document.createElement("strong");
+    title.textContent = excerpt(record.brief);
+    const when = document.createElement("small");
+    when.textContent = formatWhen(record.created);
+    open.append(title, when);
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "delete";
+    remove.dataset.delete = record.file;
+    remove.textContent = "Delete";
+    remove.setAttribute("aria-label", `Delete ${excerpt(record.brief)}`);
+    item.append(open, remove);
+    recordList.append(item);
+  }
+}
+
+async function openRecord(file) {
+  hide(errorBox);
+  const response = await fetch(`/api/files/${encodeURIComponent(file)}/rows`);
+  if (!response.ok) {
+    showError("That saved search could not be opened.");
+    loadRecords();
+    return;
+  }
+  const record = await response.json();
+  selectedFile = record.file;
+  briefInput.value = record.brief || "";
+  yearInput.value = record.year_from || "";
+  hide(activity);
+  renderPapers(record.papers || [], `/api/files/${record.file}`);
+  renderRecords();
+}
+
+async function removeRecord(file) {
+  const record = records.find((item) => item.file === file);
+  const label = excerpt(record ? record.brief : file);
+  if (!window.confirm(`Delete “${label}” and its Excel file?`)) return;
+  const response = await fetch(`/api/files/${encodeURIComponent(file)}`, { method: "DELETE" });
+  if (!response.ok) {
+    showError("That file could not be deleted.");
+    return;
+  }
+  if (selectedFile === file) {
+    selectedFile = "";
+    hide(results);
+  }
+  await loadRecords();
+}
+
+function excerpt(text) {
+  const value = String(text || "Saved search").replace(/\s+/g, " ").trim();
+  return value.length > 88 ? `${value.slice(0, 85)}…` : value;
+}
+
+function formatWhen(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return date.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
 function setBusy(busy) {

@@ -11,6 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 
 from recognition.export import excel_file, to_xlsx
+from recognition.history import delete_record, list_records, read_record, remember, workbook_path
 from recognition.llm import get_planner
 from recognition.service import iter_search, papers_from_result
 
@@ -87,6 +88,7 @@ def search(body: SearchRequest) -> StreamingResponse:
                     (RUNS / f"{run_id}.xlsx").write_bytes(workbook)
                     saved = excel_file(body.brief)
                     saved.write_bytes(workbook)
+                    remember(saved, body.brief, body.year_from, body.max_steps)
                     rows = event["papers"]
                     if not isinstance(rows, list):
                         rows = []
@@ -100,7 +102,7 @@ def search(body: SearchRequest) -> StreamingResponse:
                             "type": "result",
                             "papers": public,
                             "count": len(public),
-                            "download": f"/api/download/{run_id}",
+                            "download": f"/api/files/{saved.name}",
                             "saved": saved.name,
                         }
                     )
@@ -110,6 +112,48 @@ def search(body: SearchRequest) -> StreamingResponse:
             RUN_LOCK.release()
 
     return StreamingResponse(events(), media_type="application/x-ndjson")
+
+
+@app.get("/api/files")
+def files() -> list[dict[str, object]]:
+    return list_records()
+
+
+@app.get("/api/files/{name}")
+def file_detail(name: str) -> FileResponse:
+    try:
+        path = workbook_path(name)
+    except ValueError:
+        return JSONResponse({"error": "Unknown file."}, status_code=404)
+    if not path.is_file():
+        return JSONResponse({"error": "That workbook is gone."}, status_code=404)
+    return FileResponse(
+        path,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        filename=path.name,
+    )
+
+
+@app.get("/api/files/{name}/rows")
+def file_rows(name: str) -> JSONResponse:
+    try:
+        return JSONResponse(read_record(name))
+    except ValueError:
+        return JSONResponse({"error": "Unknown file."}, status_code=404)
+    except FileNotFoundError:
+        return JSONResponse({"error": "That workbook is gone."}, status_code=404)
+
+
+@app.delete("/api/files/{name}")
+def remove_file(name: str) -> JSONResponse:
+    try:
+        path = workbook_path(name)
+    except ValueError:
+        return JSONResponse({"error": "Unknown file."}, status_code=404)
+    if not path.is_file():
+        return JSONResponse({"error": "That workbook is gone."}, status_code=404)
+    delete_record(name)
+    return JSONResponse({"deleted": name})
 
 
 @app.get("/api/download/{run_id}")
@@ -128,17 +172,17 @@ def download(run_id: str) -> FileResponse:
 
 @app.get("/")
 def index() -> FileResponse:
-    return FileResponse(WEB / "index.html")
+    return FileResponse(WEB / "index.html", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/styles.css")
 def styles() -> FileResponse:
-    return FileResponse(WEB / "styles.css", media_type="text/css")
+    return FileResponse(WEB / "styles.css", media_type="text/css", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/app.js")
 def script() -> FileResponse:
-    return FileResponse(WEB / "app.js", media_type="text/javascript")
+    return FileResponse(WEB / "app.js", media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
 
 def _line(payload: dict[str, object]) -> str:

@@ -7,6 +7,16 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+  <div class="shell">
+  <aside class="records">
+    <div class="records-head">
+      <h2>Saved searches</h2>
+      <button id="new-search" type="button">New search</button>
+    </div>
+    <p id="records-empty" class="hint" hidden>No saved searches yet.</p>
+    <ul id="records"></ul>
+  </aside>
+  <div class="workspace">
   <header class="site">
     <p class="mark">Recognition</p>
     <h1>Find the papers. Keep the links.</h1>
@@ -64,6 +74,8 @@
     </section>
   </main>
 
+  </div>
+  </div>
   <script src="/app.js"></script>
 </body>
 </html>

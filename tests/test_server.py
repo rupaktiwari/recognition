@@ -12,7 +12,8 @@ def test_page_and_script_are_served():
     assert 'id="search-form"' in page.text
     script = client.get("/app.js")
     assert "/api/search" in script.text
-    assert "/api/download/" in script.text
+    assert "/api/files" in script.text
+    assert 'id="records"' in page.text
 
 
 def test_search_streams_steps_and_a_workbook(monkeypatch, tmp_path):
@@ -56,11 +57,20 @@ def test_search_streams_steps_and_a_workbook(monkeypatch, tmp_path):
     assert any('"action": "search_openalex"' in line for line in lines)
     assert "hidden from the table payload" not in response.text
     download = [line for line in lines if '"download"' in line][-1]
-    assert "/api/download/" in download
-    run_id = download.split("/api/download/")[1].split('"')[0]
-    workbook = client.get(f"/api/download/{run_id}")
+    assert "/api/files/" in download
+    name = download.split("/api/files/")[1].split('"')[0]
+    workbook = client.get(f"/api/files/{name}")
     assert workbook.status_code == 200
     assert workbook.content[:2] == b"PK"
+    listed = client.get("/api/files")
+    assert listed.status_code == 200
+    assert any(item["file"] == name and "face recognition" in item["brief"] for item in listed.json())
+    opened = client.get(f"/api/files/{name}/rows")
+    assert opened.json()["papers"][0]["title"] == "Low-light faces"
+    removed = client.delete(f"/api/files/{name}")
+    assert removed.status_code == 200
+    assert client.get(f"/api/files/{name}").status_code == 404
+    assert client.delete("/api/files/..%2F.gitignore").status_code == 404
 
 
 def test_second_search_is_refused_while_one_is_running():

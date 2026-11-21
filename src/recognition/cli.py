@@ -5,6 +5,7 @@ from pathlib import Path
 import typer
 
 from recognition.export import excel_file, to_xlsx
+from recognition.history import remember
 from recognition.service import iter_search, papers_from_result
 
 app = typer.Typer(add_completion=False, no_args_is_help=True)
@@ -39,6 +40,8 @@ def search(
     target = output or excel_file(brief)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(to_xlsx(found))
+    if output is None:
+        remember(target, brief, year_from, max_steps)
     typer.echo(f"Wrote {len(found)} papers to {target}")
 
 
