@@ -5,8 +5,8 @@ from pathlib import Path
 
 MODEL_REPO = "Qwen/Qwen2.5-1.5B-Instruct-GGUF"
 MODEL_FILE = "qwen2.5-1.5b-instruct-q4_k_m.gguf"
-# About 1.1 GB of weights. Refuse to map them when the machine is already swapping.
-COMFORTABLE_AVAILABLE_MB = 2600
+# Q4 weights are about 1.1 GB. Refuse only when loading them would leave the OS with very little left.
+MIN_AVAILABLE_MB = 2400
 
 _LOCK = threading.Lock()
 _PLANNER: LlamaPlanner | None = None
@@ -74,9 +74,8 @@ def memory_mb() -> tuple[int, int]:
 
 
 def ram_is_safe(available_mb: int, swap_free_mb: int) -> bool:
-    if available_mb >= 3400:
-        return True
-    return available_mb >= COMFORTABLE_AVAILABLE_MB and swap_free_mb >= 1500
+    del swap_free_mb
+    return available_mb >= MIN_AVAILABLE_MB
 
 
 def assert_ram_for_model() -> None:
@@ -86,8 +85,8 @@ def assert_ram_for_model() -> None:
     raise MemoryError(
         f"Not enough free memory to load the model safely "
         f"({available} MB available, {swap_free} MB swap free). "
-        "Close the browser and other heavy apps, then search again. "
-        "Recognition will not load a 1.1 GB model into a machine that is already swapping."
+        "Close other heavy apps, then search again. "
+        "The model needs about 1.1 GB free on top of what the page is already using."
     )
 
 

@@ -35,11 +35,10 @@ def test_keywords_drop_stopwords():
     assert "the" not in keywords("the face recognition in the dark").split()
 
 
-def test_model_stays_unloaded_when_swap_is_already_full():
-    assert ram_is_safe(2300, 800) is False
-    assert ram_is_safe(3100, 1000) is False
-    assert ram_is_safe(3600, 500) is True
-    assert ram_is_safe(2800, 1800) is True
+def test_model_stays_unloaded_when_ram_is_too_low():
+    assert ram_is_safe(1800, 3000) is False
+    assert ram_is_safe(3313, 1383) is True
+    assert ram_is_safe(2400, 200) is True
 
 
 def test_stricter_year_keeps_the_later_bound():

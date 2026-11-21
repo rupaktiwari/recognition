@@ -124,7 +124,7 @@ uv run recognition "your brief" --year-from 2019 -o papers.xlsx
 
 `Qwen2.5-1.5B-Instruct` in GGUF, Q4_K_M, through `llama-cpp-python`. It runs on CPU. This machine has 8 GB of RAM and no NVIDIA GPU, so a 7B model is the wrong default. The 1.5B model only chooses the next action. It writes a short JSON object, at most 120 tokens, a handful of times per run.
 
-Before the weights are mapped, the process reads `/proc/meminfo`. It loads only when about 3.4 GB is free, or when 2.6 GB is free and swap still has 1.5 GB unused. Otherwise it stops with an error and leaves the model on disk. Generation uses 2 threads, a 1024-token context, and memory mapping without locking pages into RAM. One search at a time. Close other heavy apps before a run.
+Before the weights are mapped, the process reads `/proc/meminfo`. It loads when at least 2.4 GB is still available, which covers the 1.1 GB file plus room for the page and the OS. Otherwise it stops with an error and leaves the model on disk. Generation uses 2 threads, a 1024-token context, and memory mapping without locking pages into RAM. One search at a time.
 
 The weights download once, about 1 GB, into the Hugging Face cache.
 
