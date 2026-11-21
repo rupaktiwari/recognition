@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recognition</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="site">
+    <p class="mark">Recognition</p>
+    <h1>Find the papers. Keep the links.</h1>
+    <p class="lede">Describe the research in a few lines. A local agent searches OpenAlex and arXiv, then gives you a spreadsheet of the papers it actually found.</p>
+  </header>
+
+  <main>
+    <form id="search-form">
+      <label for="brief">Research brief</label>
+      <textarea id="brief" name="brief" rows="7" required maxlength="4000" placeholder="Indoor face recognition for cameras in poor lighting. I care about methods that still work at night or in dim rooms, from 2019 onward. Skip ID-card photo matching."></textarea>
+
+      <div class="fields">
+        <div>
+          <label for="year-from">From year <span>optional</span></label>
+          <input id="year-from" name="year_from" type="number" inputmode="numeric" min="1950" max="2030" placeholder="2019">
+        </div>
+        <div>
+          <label for="max-steps">Search steps</label>
+          <input id="max-steps" name="max_steps" type="number" min="2" max="8" value="5">
+        </div>
+      </div>
+
+      <button id="run" type="submit">Search papers</button>
+      <p class="hint">The model is about 1.1 GB and uses 2 CPU threads. Close other tabs first. If memory is already tight, the search stops instead of loading it.</p>
+    </form>
+
+    <p id="error" class="error" hidden></p>
+
+    <section id="activity" hidden>
+      <h2>What the agent did</h2>
+      <ol id="log"></ol>
+    </section>
+
+    <section id="results" hidden>
+      <div class="results-bar">
+        <h2 id="results-title">Papers</h2>
+        <a id="download" href="/api/download/pending">Download Excel</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Date</th>
+              <th>Published on</th>
+              <th>Citations</th>
+              <th>Relevance</th>
+              <th>Found via</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="hint">Relevance is only relative to this search. Open each link and decide whether the paper belongs in the review.</p>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+Indoor face recognition for cameras in poor lighting. I care about methods that still work at night or in dim rooms, from 2019 onward. Skip ID-card photo matching.
