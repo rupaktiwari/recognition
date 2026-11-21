@@ -86,7 +86,7 @@ def bm25_scores(papers: list[Paper], brief: str, k1: float = 1.5, b: float = 0.7
     return scores
 
 
-def rank_papers(papers: list[Paper], brief: str, limit: int = 30) -> list[Paper]:
+def rank_papers(papers: list[Paper], brief: str, limit: int = 60) -> list[Paper]:
     if not papers:
         return []
     raw = bm25_scores(papers, brief)

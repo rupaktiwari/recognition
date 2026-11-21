@@ -129,7 +129,7 @@ def paper_from_arxiv(entry: ET.Element, found_via: str) -> Paper | None:
 
 
 class ScholarlyCatalog:
-    def __init__(self, mailto: str | None = None, page_size: int = 8) -> None:
+    def __init__(self, mailto: str | None = None, page_size: int = 25) -> None:
         self.mailto = mailto or os.environ.get("RECOGNITION_MAILTO", "recognition@example.com")
         self.page_size = page_size
         self._arxiv_not_before = 0.0

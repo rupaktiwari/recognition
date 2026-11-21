@@ -190,7 +190,7 @@ Python dependencies are installed with uv. The project is pinned to Python 3.12 
 - Context window is 1024 tokens. Generation uses 2 CPU threads so the laptop does not run flat out.
 - Each planner call is a fresh prompt: the brief, the searches already run, and the top titles. The transcript does not grow without a bound.
 - Abstracts stay in the paper store. The model sees titles, years, ids, and scores.
-- Each catalog call asks for a small page (8 works).
+- Each catalog call asks for 25 works. The spreadsheet keeps the best 60 after ranking.
 - Embeddings and a larger model are out of this prototype. BM25 is enough to order a few dozen real hits, and it does not load another set of weights.
 
 ## What this prototype is for

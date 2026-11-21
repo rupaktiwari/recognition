@@ -20,6 +20,8 @@ Actions:
 
 Rules:
 - The first successful action must be search_openalex or search_arxiv.
+- Each search returns up to 25 papers. One search is not the whole review.
+- After a search, use different keywords, related_works, or references. Do not repeat a query.
 - query is a few keywords, not the whole brief.
 - paper_id must be copied from the list. Only ids that start with W can be expanded.
 - Use related_works or references after a search, to catch papers the keywords missed.
@@ -61,8 +63,13 @@ class LiteratureAgent:
         searches: list[str] = []
         complaint = ""
         steps = max(2, min(max_steps, 8))
+        useful = 0
+        shown = 0
+        tries = 0
 
-        for step in range(1, steps + 1):
+        while useful < steps and tries < steps * 3:
+            tries += 1
+            shown += 1
             action = None
             for _attempt in range(2):
                 raw = self.planner.complete(
@@ -77,7 +84,7 @@ class LiteratureAgent:
             if action is None:
                 yield {
                     "type": "step",
-                    "step": step,
+                    "step": shown,
                     "action": "unreadable",
                     "detail": complaint,
                     "added": 0,
@@ -85,16 +92,18 @@ class LiteratureAgent:
                 continue
 
             outcome = self._act(action, corpus, searches, year_from)
-            complaint = outcome["complaint"]
+            complaint = str(outcome["complaint"])
             yield {
                 "type": "step",
-                "step": step,
+                "step": shown,
                 "action": action.name,
                 "detail": outcome["detail"],
                 "added": outcome["added"],
             }
             if outcome["stop"]:
                 break
+            if not complaint:
+                useful += 1
 
         if not corpus:
             query = keywords(brief) or brief[:120]
