@@ -6,7 +6,7 @@ __pycache__/
 dist/
 models/
 runs/
-*.xlsx
-!excel-files/*.xlsx
+excel-files/*.xlsx
+excel-files/*.json
 .cursor/
 .claude/
